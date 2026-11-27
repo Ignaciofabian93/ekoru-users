@@ -19,6 +19,7 @@ import {
 import { MailService } from '../mail/mail.service';
 import { CurrentSeller } from '../common/decorators';
 import { UnAuthorizedError } from '../common/exceptions';
+import { assertInternal } from '../common/internal-secret';
 
 @Resolver(() => Notification)
 export class NotificationsResolver {
@@ -194,18 +195,4 @@ function requireSeller(
   sellerId: string | undefined,
 ): asserts sellerId is string {
   if (!sellerId) throw new UnAuthorizedError('Debe iniciar sesión');
-}
-
-/**
- * Accepts the secret only from the `x-internal-secret` header of a direct
- * service-to-service call. It was previously also accepted as a GraphQL
- * argument; since the gateway attached the header to every federated request,
- * that made this mutation reachable by anonymous callers.
- */
-function assertInternal(provided: string | undefined): void {
-  const expected = process.env.INTERNAL_SERVICE_SECRET;
-  if (!expected) {
-    throw new Error('INTERNAL_SERVICE_SECRET no configurado en users');
-  }
-  if (!provided || provided !== expected) throw new Error('Unauthorized');
 }

@@ -18,6 +18,7 @@ import { toLocale } from '../notifications/notifications.service';
 import { MailService } from '../mail/mail.service';
 import { APP_BASE_URL } from '../mail/templates';
 import { sellerDisplayName } from '../utils/display-name';
+import { forgetTrustedDevices } from '../common/trusted-devices';
 import {
   pickDefined,
   requireBulkFields,
@@ -305,6 +306,9 @@ export class AccountService {
             UPDATE "RefreshToken"
                SET "isRevoked" = true
              WHERE "userId" = ${sellerId} AND "isRevoked" = false`;
+
+          // And the phones trusted for biometric sign-in (WEB-20).
+          await forgetTrustedDevices(tx, sellerId);
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
@@ -578,6 +582,50 @@ export class AccountService {
       this.logger.error('Error requesting password reset:', error);
       throw new InternalServerError(t.errorRequestPasswordReset);
     }
+  }
+
+  /**
+   * Emails the code of a two-step sign-in (WEB-20). The gateway checked the
+   * password and keeps the challenge; this only writes and sends the mail.
+   * Returns whether SMTP accepted it, false for an unknown or inactive account.
+   */
+  async sendLoginCodeEmail({
+    sellerId,
+    code,
+    expiresInMinutes,
+    language,
+  }: {
+    sellerId: string;
+    code: string;
+    expiresInMinutes: number;
+    language?: string;
+  }): Promise<boolean> {
+    const seller = await this.prisma.seller.findUnique({
+      where: { id: sellerId },
+      select: {
+        id: true,
+        email: true,
+        contentLanguage: true,
+        personProfile: { select: { displayName: true, firstName: true } },
+        businessProfile: { select: { businessName: true } },
+      },
+    });
+    // A paused account still signs in (to resume itself), so only a missing
+    // or deleted one is refused.
+    if (!seller || seller.email.endsWith(DELETED_EMAIL_SUFFIX)) return false;
+
+    const sent = await this.mailService.sendLoginCodeEmail({
+      email: seller.email,
+      // The language of the screen asking for the code, else the seller's.
+      locale: language ?? toLocale(seller.contentLanguage),
+      data: { name: sellerDisplayName(seller), code, expiresInMinutes },
+    });
+    if (!sent) {
+      this.logger.error(
+        `Sign-in code email could not be delivered for seller ${seller.id}`,
+      );
+    }
+    return sent;
   }
 
   /**

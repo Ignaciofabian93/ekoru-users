@@ -32,6 +32,7 @@ import {
   BusinessApprovalStatus,
 } from '../graphql/enums';
 import { sellerMessages, SellerMessages } from './sellers.i18n';
+import { forgetTrustedDevices } from '../common/trusted-devices';
 import {
   adminRowCan,
   assertAdminCan,
@@ -869,7 +870,7 @@ export class SellersService {
         throw new UnAuthorizedError(t.unauthorized);
       }
 
-      const preferences = await this.prisma.sellerPreferences.upsert({
+      const upsert = this.prisma.sellerPreferences.upsert({
         where: { sellerId },
         update: input,
         create: {
@@ -878,7 +879,17 @@ export class SellersService {
         },
       });
 
-      return preferences;
+      // Turning two-step verification off also forgets the phones trusted
+      // for biometric sign-in (WEB-20), so turning it back on starts clean.
+      if (input.enableTwoFactorAuth === false) {
+        const [preferences] = await this.prisma.$transaction([
+          upsert,
+          forgetTrustedDevices(this.prisma, sellerId),
+        ]);
+        return preferences;
+      }
+
+      return await upsert;
     } catch (error) {
       if (error instanceof UnAuthorizedError) throw error;
       this.logger.error(t.errorUpdatePreferences, error);

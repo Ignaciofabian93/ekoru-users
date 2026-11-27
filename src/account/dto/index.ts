@@ -1,3 +1,4 @@
+export { LoginCodeEmailInput } from './login-code-email.input';
 export {
   CreateSellerLabelInput,
   UpdateSellerLabelInput,

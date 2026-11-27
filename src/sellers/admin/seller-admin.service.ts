@@ -16,6 +16,7 @@ import {
   createPaginatedResponse,
 } from '../../utils/pagination';
 import { sellerMessages } from '../sellers.i18n';
+import { forgetTrustedDevices } from '../../common/trusted-devices';
 import {
   BusinessProfileUpsertRowInput,
   PersonProfileUpsertRowInput,
@@ -329,6 +330,11 @@ export class SellerAdminService {
         enableTwoFactorAuth: row.enableTwoFactorAuth,
         enableLoginAlerts: row.enableLoginAlerts,
       });
+      // Support turning a seller's two-step verification off (the way back
+      // for someone who lost their email) also forgets their phones (WEB-20).
+      if (row.enableTwoFactorAuth === false) {
+        await forgetTrustedDevices(this.prisma, row.sellerId);
+      }
       const existing = await this.prisma.sellerPreferences.findUnique({
         where: { sellerId: row.sellerId },
         select: { id: true },

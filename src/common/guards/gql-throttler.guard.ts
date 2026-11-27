@@ -1,6 +1,7 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { isInternalSecret } from '../internal-secret';
 
 /**
  * Rate limiting for GraphQL requests.
@@ -26,6 +27,22 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
     }
     const http = context.switchToHttp();
     return { req: http.getRequest(), res: http.getResponse() };
+  }
+
+  /**
+   * Sibling services calling with the internal secret aren't visitors. Without
+   * this, every gateway call (login alerts, sign-in codes, WEB-20) shared the
+   * gateway container's one bucket of 100 a minute, and at a busy minute a
+   * person would get no code. The gateway never forwards the secret on
+   * federated requests, so no visitor can carry it here.
+   */
+  protected async shouldSkip(context: ExecutionContext): Promise<boolean> {
+    const { req } = this.getRequestResponse(context);
+    const headers = (req?.headers ?? {}) as Record<string, unknown>;
+    return (
+      isInternalSecret(headers['x-internal-secret']) ||
+      super.shouldSkip(context)
+    );
   }
 
   protected getTracker(req: Record<string, any>): Promise<string> {

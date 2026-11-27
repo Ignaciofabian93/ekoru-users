@@ -11,6 +11,7 @@ import {
   eventCancelledTemplates,
   eventRegistrationTemplates,
   loginAlertTemplates,
+  loginCodeTemplates,
   noticeTemplates,
   passwordResetTemplates,
   pickTemplate,
@@ -24,6 +25,7 @@ import {
   type EventCancelledData,
   type EventRegistrationData,
   type LoginAlertData,
+  type LoginCodeData,
   type NoticeData,
   type PasswordResetData,
   type RenderedMail,
@@ -113,6 +115,24 @@ export class MailService {
   }): Promise<boolean> {
     const template = pickTemplate(passwordResetTemplates, locale);
     return this.send('password reset', email, template(data));
+  }
+
+  /**
+   * The code of a two-step sign-in (WEB-20). Never gated on a preference: the
+   * owner turned two-step verification on and can't sign in without it.
+   * Returns whether SMTP accepted it, so the gateway can tell the person.
+   */
+  async sendLoginCodeEmail({
+    email,
+    locale,
+    data,
+  }: {
+    email: string;
+    locale?: string;
+    data: LoginCodeData;
+  }): Promise<boolean> {
+    const template = pickTemplate(loginCodeTemplates, locale);
+    return this.send('login code', email, template(data));
   }
 
   /**

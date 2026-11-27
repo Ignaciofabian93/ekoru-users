@@ -23,7 +23,10 @@ describe('AccountService', () => {
   let service: AccountService;
   let prisma: any;
   let mockNotificationRenderer: { invalidate: jest.Mock };
-  let mockMailService: { sendPasswordResetEmail: jest.Mock };
+  let mockMailService: {
+    sendPasswordResetEmail: jest.Mock;
+    sendLoginCodeEmail: jest.Mock;
+  };
 
   const mockSeller = {
     id: 'seller-123',
@@ -129,6 +132,7 @@ describe('AccountService', () => {
 
     mockMailService = {
       sendPasswordResetEmail: jest.fn().mockResolvedValue(true),
+      sendLoginCodeEmail: jest.fn().mockResolvedValue(true),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -639,6 +643,10 @@ describe('AccountService', () => {
       expect(statements()).toContain(
         'UPDATE "RefreshToken" SET "isRevoked" = true WHERE "userId" = ? AND "isRevoked" = false',
       );
+      // And the phones trusted for biometric sign-in (WEB-20).
+      expect(statements()).toContain(
+        'DELETE FROM "TrustedDevice" WHERE "sellerId" = ?',
+      );
       expect(prisma.seller.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -662,6 +670,77 @@ describe('AccountService', () => {
         }),
       ).rejects.toThrow(BadRequestError);
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sendLoginCodeEmail (WEB-20)', () => {
+    const seller = {
+      id: 'seller-123',
+      email: 'ana@example.com',
+      contentLanguage: 'EN',
+      personProfile: { displayName: null, firstName: 'Ana' },
+      businessProfile: null,
+    };
+
+    it("emails the code in the signing-in screen's language", async () => {
+      prisma.seller.findUnique.mockResolvedValue(seller);
+
+      await expect(
+        service.sendLoginCodeEmail({
+          sellerId: 'seller-123',
+          code: '042917',
+          expiresInMinutes: 10,
+          language: 'fr',
+        }),
+      ).resolves.toBe(true);
+
+      expect(mockMailService.sendLoginCodeEmail).toHaveBeenCalledWith({
+        email: 'ana@example.com',
+        locale: 'fr',
+        data: { name: 'Ana', code: '042917', expiresInMinutes: 10 },
+      });
+    });
+
+    it("falls back to the seller's language", async () => {
+      prisma.seller.findUnique.mockResolvedValue(seller);
+      await service.sendLoginCodeEmail({
+        sellerId: 'seller-123',
+        code: '042917',
+        expiresInMinutes: 10,
+      });
+      expect(mockMailService.sendLoginCodeEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ locale: 'en' }),
+      );
+    });
+
+    it('sends nothing for an unknown or deleted account', async () => {
+      prisma.seller.findUnique.mockResolvedValueOnce(null);
+      prisma.seller.findUnique.mockResolvedValueOnce({
+        ...seller,
+        email: 'deleted+seller-123@deleted.ekoru',
+      });
+      const send = () =>
+        service.sendLoginCodeEmail({
+          sellerId: 'seller-123',
+          code: '042917',
+          expiresInMinutes: 10,
+        });
+
+      await expect(send()).resolves.toBe(false);
+      await expect(send()).resolves.toBe(false);
+      expect(mockMailService.sendLoginCodeEmail).not.toHaveBeenCalled();
+    });
+
+    it('reports a delivery failure to the gateway', async () => {
+      prisma.seller.findUnique.mockResolvedValue(seller);
+      mockMailService.sendLoginCodeEmail.mockResolvedValueOnce(false);
+      await expect(
+        service.sendLoginCodeEmail({
+          sellerId: 'seller-123',
+          code: '042917',
+          expiresInMinutes: 10,
+        }),
+      ).resolves.toBe(false);
     });
   });
 

@@ -1686,6 +1686,52 @@ describe('SellersService', () => {
       });
     });
 
+    it('forgets the trusted phones in the same transaction when two-step verification is turned off (WEB-20)', async () => {
+      const preferences = { id: 1, sellerId: 'seller-123' };
+      prisma.sellerPreferences.upsert.mockReturnValue('upsert-op');
+      prisma.$executeRaw = jest.fn().mockReturnValue('forget-op');
+      prisma.$transaction.mockResolvedValue([preferences, 2]);
+
+      const result = await service.updateSellerPreferences({
+        sellerId: 'seller-123',
+        input: { enableTwoFactorAuth: false },
+        language: Language.ES,
+        adminId: '',
+      });
+
+      expect(result).toEqual(preferences);
+      expect(prisma.$transaction).toHaveBeenCalledWith([
+        'upsert-op',
+        'forget-op',
+      ]);
+      const [sql, sellerId] = prisma.$executeRaw.mock.calls[0] as [
+        string[],
+        string,
+      ];
+      expect(sql.join('?').replace(/\s+/g, ' ').trim()).toBe(
+        'DELETE FROM "TrustedDevice" WHERE "sellerId" = ?',
+      );
+      expect(sellerId).toBe('seller-123');
+    });
+
+    it('keeps the trusted phones when two-step verification is turned on or left alone', async () => {
+      prisma.$executeRaw = jest.fn();
+      prisma.sellerPreferences.upsert.mockResolvedValue({ id: 1 });
+      for (const input of [
+        { enableTwoFactorAuth: true },
+        { showMySocials: true },
+      ]) {
+        await service.updateSellerPreferences({
+          sellerId: 'seller-123',
+          input,
+          language: Language.ES,
+          adminId: '',
+        });
+      }
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('should throw UnAuthorizedError with ES message when sellerId is not provided', async () => {
       await expect(
         service.updateSellerPreferences({

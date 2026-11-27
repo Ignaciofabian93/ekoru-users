@@ -1,4 +1,13 @@
-import { Resolver, Query, Mutation, Args, ID, Int } from '@nestjs/graphql';
+import {
+  Resolver,
+  Query,
+  Mutation,
+  Args,
+  Context,
+  Directive,
+  ID,
+  Int,
+} from '@nestjs/graphql';
 import { Throttle } from '@nestjs/throttler';
 import { AccountService } from './account.service';
 import { Seller, SellerLevel } from '../sellers/entities';
@@ -25,8 +34,10 @@ import {
   PointsByTransactionKindUpsertRowInput,
   NotificationTemplateUpsertRowInput,
   NotificationTemplateTranslationUpsertRowInput,
+  LoginCodeEmailInput,
 } from './dto';
 import { CurrentAdmin, CurrentSeller } from '../common/decorators';
+import { assertInternal } from '../common/internal-secret';
 import { Language } from '../graphql/enums';
 
 @Resolver()
@@ -81,6 +92,21 @@ export class AccountResolver {
     language: Language,
   ) {
     return this.accountService.resetPassword({ token, newPassword, language });
+  }
+
+  /**
+   * Emails the code of a two-step sign-in (WEB-20). Gateway only: it checks
+   * the password and keeps the challenge. Returns whether SMTP accepted it.
+   */
+  // Internal: hidden from the public supergraph (GW-2); the gateway calls this subgraph directly.
+  @Directive('@inaccessible')
+  @Mutation(() => Boolean, { name: 'sendLoginCodeEmail' })
+  sendLoginCodeEmail(
+    @Args('input') input: LoginCodeEmailInput,
+    @Context() ctx: { internalSecret?: string },
+  ): Promise<boolean> {
+    assertInternal(ctx.internalSecret);
+    return this.accountService.sendLoginCodeEmail(input);
   }
 
   @Mutation(() => Seller, {
