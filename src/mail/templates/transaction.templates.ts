@@ -21,6 +21,8 @@ import {
 export type TransactionStage =
   | 'STARTED'
   | 'IN_PROCESS'
+  /** One side reported a problem; EKORU is looking into it. */
+  | 'IN_REVIEW'
   | 'COMPLETED'
   | 'CANCELLED'
   | 'REFUNDED';
@@ -51,6 +53,7 @@ type BadgeTone = 'neutral' | 'progress' | 'success' | 'danger';
 const TONES: Record<TransactionStage, BadgeTone> = {
   STARTED: 'neutral',
   IN_PROCESS: 'progress',
+  IN_REVIEW: 'progress',
   COMPLETED: 'success',
   CANCELLED: 'danger',
   REFUNDED: 'danger',
@@ -118,6 +121,15 @@ const COPY: Record<MailLocale, Copy> = {
         seller:
           'La transacción avanza. Mantén al comprador informado si hay cambios en la entrega.',
       },
+      IN_REVIEW: {
+        badge: 'En revisión',
+        subject: (r) => `Tu transacción ${r} está en revisión`,
+        heading: 'Tu transacción está en revisión',
+        buyer:
+          'La otra persona informó un problema, así que esta transacción queda en pausa mientras EKORU la revisa. Te avisaremos cuando haya una decisión.',
+        seller:
+          'La otra persona informó un problema, así que esta transacción queda en pausa mientras EKORU la revisa. Tus productos siguen reservados y te avisaremos cuando haya una decisión.',
+      },
       COMPLETED: {
         badge: 'Completada',
         subject: (r) => `¡Tu transacción ${r} se completó!`,
@@ -181,6 +193,15 @@ const COPY: Record<MailLocale, Copy> = {
           "Your transaction is moving along as expected. We'll write again once it's complete.",
         seller:
           'The transaction is progressing. Keep the buyer posted if anything about delivery changes.',
+      },
+      IN_REVIEW: {
+        badge: 'Under review',
+        subject: (r) => `Your transaction ${r} is under review`,
+        heading: 'Your transaction is under review',
+        buyer:
+          "The other person reported a problem, so this transaction is on hold while EKORU reviews it. We'll let you know once there is a decision.",
+        seller:
+          "The other person reported a problem, so this transaction is on hold while EKORU reviews it. Your products stay reserved, and we'll let you know once there is a decision.",
       },
       COMPLETED: {
         badge: 'Completed',
@@ -246,6 +267,15 @@ const COPY: Record<MailLocale, Copy> = {
           "Votre transaction avance comme prévu. Nous vous réécrirons une fois qu'elle sera terminée.",
         seller:
           "La transaction avance. Tenez l'acheteur informé si la livraison change.",
+      },
+      IN_REVIEW: {
+        badge: 'En vérification',
+        subject: (r) => `Votre transaction ${r} est en cours de vérification`,
+        heading: 'Votre transaction est en cours de vérification',
+        buyer:
+          "L'autre personne a signalé un problème : cette transaction est en pause pendant qu'EKORU l'examine. Nous vous préviendrons dès qu'une décision sera prise.",
+        seller:
+          "L'autre personne a signalé un problème : cette transaction est en pause pendant qu'EKORU l'examine. Vos produits restent réservés et nous vous préviendrons dès qu'une décision sera prise.",
       },
       COMPLETED: {
         badge: 'Terminée',

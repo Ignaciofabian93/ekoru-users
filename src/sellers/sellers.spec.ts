@@ -1884,10 +1884,22 @@ describe('SellersService', () => {
         refunds: 0,
         quotations: 2,
         bookings: 1,
-        exchanges: 0,
+        deals: 1,
       });
-      expect(result.total).toBe(4);
+      expect(result.total).toBe(5);
       expect(result.obligations.quotations).toBe(2);
+    });
+
+    it('counts the deals under way between people, on either side', async () => {
+      const { sql } = await run({ deals: 0 });
+      const deals = sql.slice(
+        sql.indexOf('FROM "P2PDeal"'),
+        sql.indexOf('AS "deals"'),
+      );
+      expect(deals).toContain('"buyerId" = ? OR "sellerId" = ?');
+      expect(deals).toContain("status IN ('ACCEPTED', 'DISPUTED')");
+      // The old exchanges table: nothing writes it since P2PDeal.
+      expect(sql).not.toContain('"Exchange"');
     });
 
     it('counts a booking by its state alone, not the unused paymentStatus column', async () => {

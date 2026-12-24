@@ -1351,7 +1351,7 @@ export class SellersService {
    *   • PaymentRefund— PENDING or PROCESSING
    *   • Quotation    — PENDING or ACCEPTED (agreed work not yet completed)
    *   • ServiceBooking — PENDING, CONFIRMED or IN_PROGRESS
-   *   • Exchange     — PENDING or ACCEPTED
+   *   • P2PDeal      — ACCEPTED or DISPUTED (items are reserved; a proposal is not a commitment)
    *
    * A booking's `paymentStatus` column is not read: bookings are paid on site
    * (SRV-5), nothing writes it, and it stays at its default PENDING, so
@@ -1373,7 +1373,7 @@ export class SellersService {
         refunds: number;
         quotations: number;
         bookings: number;
-        exchanges: number;
+        deals: number;
       }>
     >`
       SELECT
@@ -1401,12 +1401,10 @@ export class SellersService {
           WHERE ("clientId" = ${sellerId} OR "providerId" = ${sellerId})
             AND status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS')
         ) AS "bookings",
-        (SELECT COUNT(*)::int FROM "Exchange" e
-           JOIN "Product" po ON po.id = e."offeredProductId"
-           JOIN "Product" pr ON pr.id = e."requestedProductId"
-          WHERE (po."sellerId" = ${sellerId} OR pr."sellerId" = ${sellerId})
-            AND e.status IN ('PENDING', 'ACCEPTED')
-        ) AS "exchanges"
+        (SELECT COUNT(*)::int FROM "P2PDeal"
+          WHERE ("buyerId" = ${sellerId} OR "sellerId" = ${sellerId})
+            AND status IN ('ACCEPTED', 'DISPUTED')
+        ) AS "deals"
     `;
 
     const obligations = {
@@ -1415,7 +1413,7 @@ export class SellersService {
       refunds: row?.refunds ?? 0,
       quotations: row?.quotations ?? 0,
       bookings: row?.bookings ?? 0,
-      exchanges: row?.exchanges ?? 0,
+      deals: row?.deals ?? 0,
     };
     const total = Object.values(obligations).reduce((a, b) => a + b, 0);
 
@@ -1424,7 +1422,7 @@ export class SellersService {
 
   /**
    * Bans a seller. A ban is only allowed once the seller has zero open
-   * obligations (orders, payments, refunds, quotations, bookings, exchanges) —
+   * obligations (orders, payments, refunds, quotations, bookings, deals) —
    * otherwise it is hard-blocked and the open counts are returned in the error.
    *
    * Performed atomically (Serializable) so nothing new can slip in between the

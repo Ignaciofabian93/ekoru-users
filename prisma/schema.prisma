@@ -171,6 +171,8 @@ enum NotificationType {
   EXCHANGE_ACCEPTED
   EXCHANGE_DECLINED
   EXCHANGE_COMPLETED
+  // One side reported a problem: the deal waits while EKORU reviews it (MOB-24).
+  EXCHANGE_DISPUTED
   PAYMENT_RECEIVED
   PAYMENT_FAILED
   PAYMENT_REFUNDED

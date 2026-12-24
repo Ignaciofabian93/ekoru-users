@@ -123,6 +123,7 @@ export enum BanReason {
 export enum TransactionEmailStage {
   STARTED = 'STARTED',
   IN_PROCESS = 'IN_PROCESS',
+  IN_REVIEW = 'IN_REVIEW',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
   REFUNDED = 'REFUNDED',

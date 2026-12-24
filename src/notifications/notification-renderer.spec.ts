@@ -91,6 +91,19 @@ describe('NotificationRenderer', () => {
     });
   });
 
+  it('says a disputed deal is under review, not cancelled (MOB-24)', async () => {
+    const result = await renderer.render(
+      NotificationType.EXCHANGE_DISPUTED,
+      'es',
+      { reference: '#12', note: 'Llegó sin batería.' },
+    );
+
+    expect(result.title).toBe('Trato en revisión');
+    expect(result.message).toBe(
+      'La otra persona informó un problema con el trato #12. Queda en pausa mientras EKORU lo revisa. Llegó sin batería.',
+    );
+  });
+
   it('prefers the admin template over the code fallback', async () => {
     findUnique.mockResolvedValue(template());
 

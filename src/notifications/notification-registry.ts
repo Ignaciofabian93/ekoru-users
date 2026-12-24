@@ -128,16 +128,19 @@ export const NOTIFICATION_REGISTRY: Partial<
     fallback: {
       es: {
         title: 'Trato aceptado',
-        message: 'Tu trato {{reference}} está en curso. Coordina la entrega.',
+        // The note is "the other side already confirmed", when there is one.
+        message:
+          'Tu trato {{reference}} está en curso. Coordina la entrega. {{note}}',
       },
       en: {
         title: 'Deal accepted',
-        message: 'Your deal {{reference}} is underway. Arrange the handover.',
+        message:
+          'Your deal {{reference}} is underway. Arrange the handover. {{note}}',
       },
       fr: {
         title: 'Accord accepté',
         message:
-          'Votre accord {{reference}} est en cours. Organisez la remise.',
+          'Votre accord {{reference}} est en cours. Organisez la remise. {{note}}',
       },
     },
   },
@@ -168,15 +171,39 @@ export const NOTIFICATION_REGISTRY: Partial<
     fallback: {
       es: {
         title: 'Trato cancelado',
-        message: 'El trato {{reference}} fue cancelado.',
+        message: 'El trato {{reference}} fue cancelado. {{note}}',
       },
       en: {
         title: 'Deal cancelled',
-        message: 'Deal {{reference}} was cancelled.',
+        message: 'Deal {{reference}} was cancelled. {{note}}',
       },
       fr: {
         title: 'Accord annulé',
-        message: "L'accord {{reference}} a été annulé.",
+        message: "L'accord {{reference}} a été annulé. {{note}}",
+      },
+    },
+  },
+
+  // One side reported a problem (MOB-24): nothing is cancelled yet.
+  [NotificationType.EXCHANGE_DISPUTED]: {
+    ...TRANSACTIONAL,
+    priority: NotificationPriority.HIGH,
+    email: 'transaction',
+    fallback: {
+      es: {
+        title: 'Trato en revisión',
+        message:
+          'La otra persona informó un problema con el trato {{reference}}. Queda en pausa mientras EKORU lo revisa. {{note}}',
+      },
+      en: {
+        title: 'Deal under review',
+        message:
+          'The other person reported a problem with deal {{reference}}. It is on hold while EKORU reviews it. {{note}}',
+      },
+      fr: {
+        title: 'Accord en cours de vérification',
+        message:
+          "L'autre personne a signalé un problème avec l'accord {{reference}}. Il est en pause pendant qu'EKORU l'examine. {{note}}",
       },
     },
   },

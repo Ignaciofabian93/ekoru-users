@@ -138,11 +138,18 @@ describe('transaction', () => {
 
   it('renders each stage with its own subject', () => {
     const subjects = (
-      ['STARTED', 'IN_PROCESS', 'COMPLETED', 'CANCELLED', 'REFUNDED'] as const
+      [
+        'STARTED',
+        'IN_PROCESS',
+        'IN_REVIEW',
+        'COMPLETED',
+        'CANCELLED',
+        'REFUNDED',
+      ] as const
     ).map(
       (stage) => transactionTemplates.es({ ...transactionData, stage }).subject,
     );
-    expect(new Set(subjects).size).toBe(5);
+    expect(new Set(subjects).size).toBe(subjects.length);
   });
 });
 

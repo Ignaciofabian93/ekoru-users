@@ -200,6 +200,7 @@ function date(value: unknown): Date | null {
 const STAGES = [
   'STARTED',
   'IN_PROCESS',
+  'IN_REVIEW',
   'COMPLETED',
   'CANCELLED',
   'REFUNDED',
